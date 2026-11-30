@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from inspect import iscoroutine
 from typing import TYPE_CHECKING
 
 import httpx
@@ -7,6 +8,7 @@ import httpx
 from bitbucket.config import BasicCredentials
 from bitbucket.config import BearerCredentials
 from bitbucket.config import Credentials
+from bitbucket.errors import ConfigurationError
 from bitbucket.errors import MissingCredentialsError
 
 if TYPE_CHECKING:
@@ -47,8 +49,13 @@ def auth_for(credentials: Credentials) -> httpx.Auth:
 
 
 def _token_for_request(token: str | Callable[[], str], name: str) -> str:
-    resolved = token() if callable(token) else token
-    if not resolved:
+    resolved: object = token() if callable(token) else token
+    if resolved is None or (isinstance(resolved, str) and not resolved):
         message = f"The {name} provider returned an empty value."
         raise MissingCredentialsError(message)
+    if not isinstance(resolved, str):
+        if iscoroutine(resolved):
+            resolved.close()
+        message = f"The {name} provider must return a str synchronously, got {type(resolved).__name__}."
+        raise ConfigurationError(message)
     return resolved

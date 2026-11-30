@@ -54,8 +54,11 @@ environment variables of the kind it picks.
 
 A provider is called on every request, inside the authentication step, and
 its result is never cached. A rotating or externally managed secret is
-therefore always current. A provider that returns an empty value raises
-`MissingCredentialsError`.
+therefore always current. A provider is synchronous and returns a `str`. A
+provider that returns `None` or an empty string raises
+`MissingCredentialsError`. A provider that returns anything else, such as the
+coroutine of an `async def` provider, raises `ConfigurationError`; its message
+names only the type of the result, never the value.
 
 ## The missing-credential error
 

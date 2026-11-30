@@ -2,6 +2,9 @@
 
 ## 2026-11-30
 
+* **Change**: `sdk/credential-contract.md`, `sdk/credential-tests.md` and
+  `architecture/async-client.md` cover a provider that returns a non-string
+  and a provider that blocks the event loop (issue 101).
 * **Change**: `architecture/modeling.md` explains that an unknown pull request
   state reads as `None` (issue 100).
 * **Change**: `request-lifecycle.md` and `endpoint-coverage.md` describe the
