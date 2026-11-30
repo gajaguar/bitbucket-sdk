@@ -1,7 +1,11 @@
 from __future__ import annotations
 
 from enum import StrEnum
+from typing import Final
 from typing import Literal
+from typing import get_args
+
+from pydantic import field_validator
 
 from bitbucket._time import BitbucketInstant
 from bitbucket.ids import PullRequestId
@@ -16,6 +20,8 @@ from bitbucket.models.repository import Repository
 type PullRequestState = Literal[  # pylint: disable=gajaguar-module-const-naming
     "OPEN", "DRAFT", "QUEUED", "MERGED", "DECLINED", "SUPERSEDED"
 ]
+
+_KNOWN_STATES: Final = frozenset(get_args(PullRequestState.__value__))
 
 
 class Markup(StrEnum):
@@ -106,6 +112,12 @@ class PullRequest(BitbucketModel):
     rendered: PullRequestRendered | None = None
     summary: RenderedField | None = None
     links: Links | None = None
+
+    @field_validator("state", mode="before")
+    @classmethod
+    def _unknown_state_as_none(cls, value: object) -> object:
+        # A state newer than the spec must not fail the whole page; see modeling.md.
+        return None if isinstance(value, str) and value not in _KNOWN_STATES else value
 
 
 class BranchSpec(BitbucketModel):

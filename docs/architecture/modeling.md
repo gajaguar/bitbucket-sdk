@@ -19,3 +19,9 @@ omit anything from any response.
 Write payloads (`PullRequestCreate`, `CommentCreate`, ...) are separate models
 from their read counterparts and serialize with
 `model_dump(mode="json", by_alias=True, exclude_unset=True)`.
+
+`PullRequest.state` is `None` when the field is missing **or** when its value
+is a state this SDK version does not know, so one new state does not fail the
+whole page. The original value is lost, and `PullRequestState` and the
+`states` filter keep their types. Telling the two cases apart would need a
+separate read enum, which is left for the next major version.
