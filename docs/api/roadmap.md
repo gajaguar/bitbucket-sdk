@@ -78,7 +78,7 @@ In scope:
   `aio/_retry_transport.AsyncRetryTransport`,
   `_pagination.apaginate`, and `_polling.apoll_until_terminal`.
 - Tests in `tests/unit/aio/` mirroring the sync suites — including the
-  credential tests from [`docs/sdk/credential-tests.md`][sdk-credential-tests]
+  credential tests from [`docs/sdk/credential-tests.md`](../sdk/credential-tests.md)
   for both clients.
 
 Out of scope:
