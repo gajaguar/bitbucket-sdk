@@ -11,6 +11,7 @@ from bitbucket.aio.resources.comments import AsyncCommentsResource
 from bitbucket.aio.resources.properties import AsyncPropertiesResource
 from bitbucket.aio.resources.statuses import AsyncStatusesResource
 from bitbucket.aio.resources.tasks import AsyncTasksResource
+from bitbucket.errors import BitbucketError
 from bitbucket.models.account import Account
 from bitbucket.models.activity import Activity
 from bitbucket.models.commit import Commit
@@ -25,6 +26,7 @@ from bitbucket.models.pull_request import PullRequest
 from bitbucket.models.pull_request import PullRequestCreate
 from bitbucket.models.pull_request import PullRequestUpdate
 from bitbucket.resources.base import page_from_payload
+from bitbucket.resources.pull_requests import merge_task_from_response
 from bitbucket.retry import CqsKind
 
 if TYPE_CHECKING:
@@ -141,10 +143,10 @@ class AsyncPullRequestsResource(
     # POST {path}/{id}/merge
     async def merge(self, pull_request_id: PullRequestId | int, payload: MergeParameters | None = None) -> MergeTask:
         body = (payload or MergeParameters()).model_dump(mode="json", by_alias=True, exclude_unset=True)
-        data = await self._transport.request(
+        data, response = await self._transport.request_with_response(
             "POST", f"{self._item_path(pull_request_id)}/merge", kind=CqsKind.NON_IDEMPOTENT_COMMAND, json=body
         )
-        return MergeTask.model_validate(data)
+        return merge_task_from_response(data, response)
 
     # GET {path}/{id}/merge/task-status/{task_id}
     async def merge_task_status(self, pull_request_id: PullRequestId | int, task_id: str) -> MergeTaskStatus:
@@ -162,9 +164,15 @@ class AsyncPullRequestsResource(
         sleep: Callable[[float], Awaitable[None]] | None = None,
     ) -> MergeTaskStatus:
         task = await self.merge(pull_request_id, payload)
+        if task.pull_request is not None:
+            return MergeTaskStatus(task_status=MergeTaskState.SUCCESS, pull_request=task.pull_request)
+        task_id = task.task_id
+        if task_id is None:
+            message = "The merge response had no pull request and no task ID; check the pull request before retrying"
+            raise BitbucketError(message)
         poll_kwargs = {} if sleep is None else {"sleep": sleep}
         return await apoll_until_terminal(
-            lambda: self.merge_task_status(pull_request_id, cast("str", task.task_id)),
+            lambda: self.merge_task_status(pull_request_id, task_id),
             is_terminal=lambda status: status.task_status in _TERMINAL_MERGE_STATES,
             timeout=timeout,
             interval=interval,

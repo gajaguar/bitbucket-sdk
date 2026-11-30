@@ -3,9 +3,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from typing import Final
 from typing import cast
+from urllib.parse import urlsplit
 
 from bitbucket._pagination import paginate
 from bitbucket._polling import poll_until_terminal
+from bitbucket.errors import BitbucketError
 from bitbucket.models.account import Account
 from bitbucket.models.activity import Activity
 from bitbucket.models.commit import Commit
@@ -32,13 +34,27 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
     from typing import Any
 
+    import httpx
+
     from bitbucket._pagination import Page
+    from bitbucket._transport import JSONValue
     from bitbucket._transport import Transport
     from bitbucket.ids import PullRequestId
     from bitbucket.ids import RepositorySlug
     from bitbucket.ids import WorkspaceSlug
 
+_OK: Final = 200
 _TERMINAL_MERGE_STATES: Final = frozenset({MergeTaskState.SUCCESS, MergeTaskState.FAILED})
+
+
+def merge_task_from_response(data: JSONValue, response: httpx.Response) -> MergeTask:
+    if response.status_code == _OK:
+        return MergeTask(pull_request=PullRequest.model_validate(data))
+    task = MergeTask.model_validate(data)
+    location = response.headers.get("Location")
+    if location and (task_id := urlsplit(location).path.rstrip("/").rsplit("/", 1)[-1]):
+        return MergeTask(task_id=task_id)
+    return task
 
 
 class PullRequestsResource(NestedResource[PullRequest, PullRequestCreate, PullRequestUpdate]):
@@ -132,10 +148,10 @@ class PullRequestsResource(NestedResource[PullRequest, PullRequestCreate, PullRe
     # POST {path}/{id}/merge
     def merge(self, pull_request_id: PullRequestId | int, payload: MergeParameters | None = None) -> MergeTask:
         body = (payload or MergeParameters()).model_dump(mode="json", by_alias=True, exclude_unset=True)
-        data = self._transport.request(
+        data, response = self._transport.request_with_response(
             "POST", f"{self._item_path(pull_request_id)}/merge", kind=CqsKind.NON_IDEMPOTENT_COMMAND, json=body
         )
-        return MergeTask.model_validate(data)
+        return merge_task_from_response(data, response)
 
     # GET {path}/{id}/merge/task-status/{task_id}
     def merge_task_status(self, pull_request_id: PullRequestId | int, task_id: str) -> MergeTaskStatus:
@@ -153,9 +169,15 @@ class PullRequestsResource(NestedResource[PullRequest, PullRequestCreate, PullRe
         sleep: Callable[[float], None] | None = None,
     ) -> MergeTaskStatus:
         task = self.merge(pull_request_id, payload)
+        if task.pull_request is not None:
+            return MergeTaskStatus(task_status=MergeTaskState.SUCCESS, pull_request=task.pull_request)
+        task_id = task.task_id
+        if task_id is None:
+            message = "The merge response had no pull request and no task ID; check the pull request before retrying"
+            raise BitbucketError(message)
         poll_kwargs = {} if sleep is None else {"sleep": sleep}
         return poll_until_terminal(
-            lambda: self.merge_task_status(pull_request_id, cast("str", task.task_id)),
+            lambda: self.merge_task_status(pull_request_id, task_id),
             is_terminal=lambda status: status.task_status in _TERMINAL_MERGE_STATES,
             timeout=timeout,
             interval=interval,

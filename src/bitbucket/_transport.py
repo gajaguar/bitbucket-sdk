@@ -115,6 +115,17 @@ class Transport:
         response = self._send(method, path, kind=kind, params=params, json=json, follow_redirects=follow_redirects)
         return _json_or_error(response)
 
+    def request_with_response(
+        self,
+        method: str,
+        path: str,
+        *,
+        kind: CqsKind,
+        json: JSONValue = None,
+    ) -> tuple[JSONValue, httpx.Response]:
+        response = self._send(method, path, kind=kind, params=None, json=json, follow_redirects=False)
+        return _json_or_error(response), response
+
     def request_text(
         self,
         method: str,
