@@ -86,6 +86,18 @@ def test_error_for_response_ignores_unparseable_retry_after() -> None:
     assert error.retry_after is None
 
 
+@pytest.mark.parametrize("header", ["-1", "nan", "inf"])
+def test_error_for_response_ignores_invalid_retry_after(header: str) -> None:
+    # Arrange
+    request = httpx.Request("GET", "https://api.bitbucket.org/2.0/thing")
+    response = httpx.Response(429, request=request, headers={"Retry-After": header}, json={"error": {}})
+    # Act
+    error = error_for_response(response)
+    # Assert
+    assert isinstance(error, RateLimitError)
+    assert error.retry_after is None
+
+
 def test_error_body_defaults_are_none() -> None:
     # Arrange
     # Act

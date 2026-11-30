@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from math import isfinite
 from time import sleep as _default_sleep
 from typing import TYPE_CHECKING
 
@@ -20,9 +21,14 @@ def _parse_retry_after(response: httpx.Response) -> float | None:
         return None
     try:
         # Bitbucket only documents the delay-seconds form; an HTTP-date is ignored.
-        return float(raw)
+        value = float(raw)
     except ValueError:
         return None
+    return value if isfinite(value) and value >= 0 else None
+
+
+def _exceeds_limit(policy: RetryPolicy, retry_after: float | None) -> bool:
+    return policy.respect_retry_after and retry_after is not None and retry_after > policy.max_retry_after
 
 
 class RetryTransport(httpx.BaseTransport):
@@ -53,7 +59,10 @@ class RetryTransport(httpx.BaseTransport):
                 return response
             # compute_delay's exponent is 0-indexed by retry count (first retry -> backoff_base),
             # whereas `attempt` here is the 1-indexed count of requests already made.
-            delay = compute_delay(self.policy, attempt - 1, _parse_retry_after(response))
+            retry_after = _parse_retry_after(response)
+            if _exceeds_limit(self.policy, retry_after):
+                return response
+            delay = compute_delay(self.policy, attempt - 1, retry_after)
             self.sleep(delay)
             attempt += 1
 

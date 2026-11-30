@@ -1,5 +1,10 @@
 # Directory Update Log
 
+## 2026-11-30
+
+* **Change**: `request-lifecycle.md` and `endpoint-coverage.md` describe the
+  `max_retry_after` limit and how invalid `Retry-After` values are ignored.
+
 ## 2026-11-04
 
 * **Change**: `pylint` is replaced by `ferrolint` and `pylint-gajaguar` moves

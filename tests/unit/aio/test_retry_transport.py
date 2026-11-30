@@ -110,3 +110,61 @@ async def test_async_close_delegates_to_next_transport() -> None:
     await transport.aclose()
     # Assert
     assert closed == [True]
+
+
+def _recorder(delays: list[float]) -> Callable[[float], Awaitable[None]]:
+    async def _record(delay: float) -> None:  # ruff: ignore[unused-async]
+        delays.append(delay)
+
+    return _record
+
+
+@pytest.mark.parametrize(("header", "expected"), [("59", 59.0), ("60", 60.0)])
+async def test_async_honours_retry_after_up_to_the_limit(header: str, expected: float) -> None:
+    # Arrange
+    stub = _StubTransport([httpx.Response(429, headers={"Retry-After": header}), httpx.Response(200)])
+    delays: list[float] = []
+    transport = AsyncRetryTransport(stub, policy=RetryPolicy(), sleep=_recorder(delays))
+    # Act
+    response = await transport.handle_async_request(_request(CqsKind.QUERY))
+    # Assert
+    assert response.status_code == httpx.codes.OK
+    assert delays == [expected]
+
+
+async def test_async_retry_after_over_the_limit_returns_the_response_without_sleeping() -> None:
+    # Arrange
+    stub = _StubTransport([httpx.Response(429, headers={"Retry-After": "61"}), httpx.Response(200)])
+    transport = AsyncRetryTransport(stub, policy=RetryPolicy(), sleep=_fail_if_called)
+    # Act
+    response = await transport.handle_async_request(_request(CqsKind.QUERY))
+    # Assert
+    assert response.status_code == httpx.codes.TOO_MANY_REQUESTS
+    assert stub.calls == 1
+
+
+@pytest.mark.parametrize("header", ["-1", "nan", "inf"])
+async def test_async_invalid_retry_after_uses_the_backoff(header: str) -> None:
+    # Arrange
+    stub = _StubTransport([httpx.Response(429, headers={"Retry-After": header}), httpx.Response(200)])
+    delays: list[float] = []
+    policy = RetryPolicy(random_source=lambda: 1.0)
+    transport = AsyncRetryTransport(stub, policy=policy, sleep=_recorder(delays))
+    # Act
+    response = await transport.handle_async_request(_request(CqsKind.QUERY))
+    # Assert
+    assert response.status_code == httpx.codes.OK
+    assert delays == [0.5]
+
+
+async def test_async_limit_is_ignored_when_retry_after_is_not_respected() -> None:
+    # Arrange
+    stub = _StubTransport([httpx.Response(429, headers={"Retry-After": "3600"}), httpx.Response(200)])
+    delays: list[float] = []
+    policy = RetryPolicy(respect_retry_after=False, random_source=lambda: 1.0)
+    transport = AsyncRetryTransport(stub, policy=policy, sleep=_recorder(delays))
+    # Act
+    response = await transport.handle_async_request(_request(CqsKind.QUERY))
+    # Assert
+    assert response.status_code == httpx.codes.OK
+    assert delays == [0.5]

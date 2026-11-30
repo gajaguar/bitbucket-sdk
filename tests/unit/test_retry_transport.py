@@ -86,3 +86,54 @@ def test_close_delegates_to_next_transport() -> None:
     transport.close()
     # Assert
     assert closed == [True]
+
+
+@pytest.mark.parametrize(("header", "expected"), [("59", 59.0), ("60", 60.0)])
+def test_honours_retry_after_up_to_the_limit(header: str, expected: float) -> None:
+    # Arrange
+    stub = _StubTransport([httpx.Response(429, headers={"Retry-After": header}), httpx.Response(200)])
+    delays: list[float] = []
+    transport = RetryTransport(stub, policy=RetryPolicy(), sleep=delays.append)
+    # Act
+    response = transport.handle_request(_request(CqsKind.QUERY))
+    # Assert
+    assert response.status_code == httpx.codes.OK
+    assert delays == [expected]
+
+
+def test_retry_after_over_the_limit_returns_the_response_without_sleeping() -> None:
+    # Arrange
+    stub = _StubTransport([httpx.Response(429, headers={"Retry-After": "61"}), httpx.Response(200)])
+    transport = RetryTransport(stub, policy=RetryPolicy(), sleep=_fail_if_called)
+    # Act
+    response = transport.handle_request(_request(CqsKind.QUERY))
+    # Assert
+    assert response.status_code == httpx.codes.TOO_MANY_REQUESTS
+    assert stub.calls == 1
+
+
+@pytest.mark.parametrize("header", ["-1", "nan", "inf"])
+def test_invalid_retry_after_uses_the_backoff(header: str) -> None:
+    # Arrange
+    stub = _StubTransport([httpx.Response(429, headers={"Retry-After": header}), httpx.Response(200)])
+    delays: list[float] = []
+    policy = RetryPolicy(random_source=lambda: 1.0)
+    transport = RetryTransport(stub, policy=policy, sleep=delays.append)
+    # Act
+    response = transport.handle_request(_request(CqsKind.QUERY))
+    # Assert
+    assert response.status_code == httpx.codes.OK
+    assert delays == [0.5]
+
+
+def test_limit_is_ignored_when_retry_after_is_not_respected() -> None:
+    # Arrange
+    stub = _StubTransport([httpx.Response(429, headers={"Retry-After": "3600"}), httpx.Response(200)])
+    delays: list[float] = []
+    policy = RetryPolicy(respect_retry_after=False, random_source=lambda: 1.0)
+    transport = RetryTransport(stub, policy=policy, sleep=delays.append)
+    # Act
+    response = transport.handle_request(_request(CqsKind.QUERY))
+    # Assert
+    assert response.status_code == httpx.codes.OK
+    assert delays == [0.5]
