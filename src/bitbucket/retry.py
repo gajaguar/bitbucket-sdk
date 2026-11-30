@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from dataclasses import field
 from enum import StrEnum
+from math import isfinite
 from random import random as _random
 from typing import TYPE_CHECKING
 from typing import Final
@@ -33,6 +34,7 @@ class RetryPolicy:
     retry_statuses: frozenset[int] = frozenset({429, 500, 502, 503, 504})
     respect_retry_after: bool = True
     random_source: Callable[[], float] = field(default=_default_random_source)
+    max_retry_after: float = 60.0
 
 
 def should_retry(policy: RetryPolicy, kind: CqsKind, status_code: int, attempt: int) -> bool:
@@ -48,7 +50,7 @@ def should_retry(policy: RetryPolicy, kind: CqsKind, status_code: int, attempt: 
 
 
 def compute_delay(policy: RetryPolicy, attempt: int, retry_after: float | None) -> float:
-    if policy.respect_retry_after and retry_after is not None:
+    if policy.respect_retry_after and retry_after is not None and isfinite(retry_after) and retry_after >= 0:
         return retry_after
     ceiling = min(policy.max_backoff, policy.backoff_base * (2.0**attempt))
     return policy.random_source() * ceiling

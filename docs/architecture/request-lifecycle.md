@@ -35,3 +35,10 @@ Errors map through `errors.error_for_response`
 (`AuthenticationError`/`ForbiddenError`/`NotFoundError`/`ConflictError`/
 `ValidationError`/`RateLimitError`/`ServerError`) with `BitbucketAPIError` as
 the fallback for any other non-2xx status.
+
+`Retry-After` is honoured only up to `RetryPolicy.max_retry_after` (60 seconds
+by default). A longer wait is not slept: the transport stops retrying and
+returns the response, so a `429` raises `RateLimitError` with the original
+`retry_after`. A negative or non-finite value is ignored, and the normal
+backoff applies. With `respect_retry_after=False` neither the header nor the
+limit affects retries.

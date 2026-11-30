@@ -150,7 +150,8 @@ Note: `team = client.teams(username)` is a handle whose only resource is
 `search`; `{username}` is the team's name or a `{uuid}`. Each route answers
 `404` (`NotFoundError`) until code search is turned on for the account at
 <https://bitbucket.org/search>. A `429` is retried like on any other request,
-honouring `Retry-After`, and raises `RateLimitError` once the retries run out.
+honouring `Retry-After` up to 60 seconds, and raises `RateLimitError` once the
+retries run out or the wait is longer.
 
 Note: `search_query` is required and positional, and uses the UI's syntax
 (`foo repo:demo`). `fields` (for example `+values.file.commit.repository`) and
@@ -752,7 +753,8 @@ cover `repr`, the debug log and a `409` error.
 
 Note: Rate limits: none of the 68 operations declares a `429`. The retry
 policy is unchanged, so a `429` is retried like on any other request,
-honouring `Retry-After`, and raises `RateLimitError` once the retries run out.
+honouring `Retry-After` up to 60 seconds, and raises `RateLimitError` once the
+retries run out or the wait is longer.
 
 Note: Scopes: reads need `pipeline` (runners: `runner`); `stopPipeline`,
 schedules, caches and cache deletion need `pipeline:write`; variables, SSH key
@@ -840,7 +842,8 @@ half never reaches the API.
 
 Note: Rate limits: none of the 16 operations declares a `429`. The retry policy
 is unchanged, so a `429` is retried like on any other request, honouring
-`Retry-After`, and raises `RateLimitError` once the retries run out.
+`Retry-After` up to 60 seconds, and raises `RateLimitError` once the
+retries run out or the wait is longer.
 
 Note: Scopes: environments and deployments need `pipeline` (the new-style
 `read:pipeline:bitbucket`, or `admin:pipeline:bitbucket` to create, change or

@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 import httpx
 
+from bitbucket._retry_transport import _exceeds_limit
 from bitbucket._retry_transport import _parse_retry_after
 from bitbucket.retry import CqsKind
 from bitbucket.retry import RetryPolicy
@@ -44,7 +45,10 @@ class AsyncRetryTransport(httpx.AsyncBaseTransport):
                 return response
             # compute_delay's exponent is 0-indexed by retry count (first retry -> backoff_base),
             # whereas `attempt` here is the 1-indexed count of requests already made.
-            delay = compute_delay(self.policy, attempt - 1, _parse_retry_after(response))
+            retry_after = _parse_retry_after(response)
+            if _exceeds_limit(self.policy, retry_after):
+                return response
+            delay = compute_delay(self.policy, attempt - 1, retry_after)
             await self.sleep(delay)
             attempt += 1
 

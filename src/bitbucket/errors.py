@@ -5,6 +5,8 @@ from json import loads
 from typing import TYPE_CHECKING
 from typing import Final
 
+from bitbucket._retry_transport import _parse_retry_after
+
 if TYPE_CHECKING:
     from httpx import Response
 
@@ -156,16 +158,6 @@ def _decode_body(text: str) -> ErrorBody:
     )
 
 
-def _retry_after(response: Response) -> float | None:
-    header = response.headers.get("Retry-After")
-    if header is None:
-        return None
-    try:
-        return float(header)
-    except ValueError:
-        return None
-
-
 def error_for_response(response: Response) -> BitbucketAPIError:
     try:
         text = response.text
@@ -179,7 +171,7 @@ def error_for_response(response: Response) -> BitbucketAPIError:
             body=body,
             request=response.request,
             response=response,
-            retry_after=_retry_after(response),
+            retry_after=_parse_retry_after(response),
         )
     return error_class(
         response.status_code,
