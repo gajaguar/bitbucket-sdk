@@ -50,8 +50,9 @@ class CommitsResource:
         return ReportsResource(self._transport, f"{self._base_path}/commit/{commit}")
 
     # GET .../diff/{spec}
-    def diff(self, spec: str) -> str:
-        return self._transport.request_text("GET", f"{self._base_path}/diff/{spec}", kind=CqsKind.QUERY)
+    def diff(self, spec: str, *, path: str | Sequence[str] | None = None, context: int | None = None) -> str:
+        params = {"path": path if path is None or isinstance(path, str) else list(path), "context": context}
+        return self._transport.request_text("GET", f"{self._base_path}/diff/{spec}", kind=CqsKind.QUERY, params=params)
 
     # GET .../diffstat/{spec} (auto-paginating)
     def diffstat(self, spec: str) -> Iterator[DiffStat]:

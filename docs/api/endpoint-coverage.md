@@ -339,7 +339,7 @@ origin.
 | `GET .../commit/{commit}/comments/{comment_id}`    | `repo.commits.comments(commit).get(comment_id)`                      | done   |
 | `PUT .../commit/{commit}/comments/{comment_id}`    | `repo.commits.comments(commit).update(comment_id, payload)`          | done   |
 | `DELETE .../commit/{commit}/comments/{comment_id}` | `repo.commits.comments(commit).delete(comment_id)`                   | done   |
-| `GET .../diff/{spec}`                              | `repo.commits.diff(spec)`                                            | done   |
+| `GET .../diff/{spec}`                              | `repo.commits.diff(spec, path=..., context=...)`                     | done   |
 | `GET .../diffstat/{spec}`                          | `repo.commits.diffstat(spec)`                                        | done   |
 | `GET .../patch/{spec}`                             | `repo.commits.patch(spec)`                                           | done   |
 | `GET .../merge-base/{revspec}`                     | `repo.commits.merge_base(spec)`                                      | done   |

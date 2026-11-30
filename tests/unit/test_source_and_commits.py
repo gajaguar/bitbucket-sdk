@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from typing import Any
 
+import pytest
 import respx
 from httpx import Response
 
@@ -169,6 +171,30 @@ def test_commit_diff_returns_raw_text(client: BitbucketClient) -> None:
     result = _repository(client).commits.diff("abc123..def456")
     # Assert
     assert result == "diff --git a b"
+
+
+@respx.mock
+@pytest.mark.parametrize(
+    ("kwargs", "query"),
+    [
+        ({}, b""),
+        ({"path": "a.py"}, b"path=a.py"),
+        ({"path": ["a.py", "b.py"]}, b"path=a.py&path=b.py"),
+        ({"path": "dir/my file+x.py"}, b"path=dir%2Fmy+file%2Bx.py"),
+        ({"context": 0}, b"context=0"),
+    ],
+)
+def test_commit_diff_sends_path_and_context_only_when_given(
+    client: BitbucketClient, kwargs: dict[str, Any], query: bytes
+) -> None:
+    # Arrange
+    route = respx.get(f"{BASE_URL}/repositories/ws/repo/diff/abc123..def456").mock(
+        return_value=Response(200, text="diff --git a b"),
+    )
+    # Act
+    _repository(client).commits.diff("abc123..def456", **kwargs)
+    # Assert
+    assert route.calls[0].request.url.query == query
 
 
 @respx.mock
