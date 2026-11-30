@@ -61,6 +61,18 @@ async def test_pull_request_list_filters_by_state_and_query(aclient: AsyncBitbuc
     assert dict(route.calls[0].request.url.params) == {"state": "OPEN", "q": 'title~"fix"'}
 
 
+@respx.mock
+async def test_pull_request_list_reads_an_unknown_state_as_none(aclient: AsyncBitbucketClient) -> None:
+    # Arrange
+    respx.get(f"{BASE_URL}/repositories/ws/repo/pullrequests").mock(
+        return_value=Response(200, json={"values": [{"id": 1, "state": "OPEN"}, {"id": 2, "state": "BRAND_NEW"}]}),
+    )
+    # Act
+    pull_requests = [pr async for pr in _pull_requests(aclient).list()]
+    # Assert
+    assert [(pr.id, pr.state) for pr in pull_requests] == [(1, "OPEN"), (2, None)]
+
+
 # respx matches routes in registration order, so the page-2 route (filtered on
 # params) must be registered first — otherwise the unfiltered first-page route
 # would also catch the page-2 request and loop forever.

@@ -9,6 +9,7 @@ from bitbucket.models.comment import CommentInline
 from bitbucket.models.link import Links
 from bitbucket.models.pull_request import BranchSpec
 from bitbucket.models.pull_request import EndpointSpec
+from bitbucket.models.pull_request import PullRequest
 from bitbucket.models.pull_request import PullRequestCreate
 from bitbucket.models.repository import Repository
 
@@ -117,3 +118,36 @@ def test_write_model_dump_excludes_unset_fields() -> None:
     assert body == {"title": "New PR", "source": {"branch": {"name": "feature"}}}
     assert "description" not in body
     assert "close_source_branch" not in body
+
+
+@pytest.mark.parametrize("state", ["OPEN", "DRAFT", "QUEUED", "MERGED", "DECLINED", "SUPERSEDED"])
+def test_pull_request_keeps_a_known_state(state: str) -> None:
+    # Arrange
+    # Act
+    pull_request = PullRequest.model_validate({"state": state})
+    # Assert
+    assert pull_request.state == state
+
+
+def test_pull_request_reads_an_unknown_state_as_none() -> None:
+    # Arrange
+    # Act
+    pull_request = PullRequest.model_validate({"state": "BRAND_NEW"})
+    # Assert
+    assert pull_request.state is None
+
+
+def test_pull_request_without_a_state_has_none() -> None:
+    # Arrange
+    # Act
+    pull_request = PullRequest.model_validate({"id": 1})
+    # Assert
+    assert pull_request.state is None
+
+
+def test_pull_request_still_rejects_a_non_string_state() -> None:
+    # Arrange
+    # Act
+    # Assert
+    with pytest.raises(PydanticValidationError):
+        PullRequest.model_validate({"state": 123})

@@ -2,6 +2,8 @@
 
 ## 2026-11-30
 
+* **Change**: `architecture/modeling.md` explains that an unknown pull request
+  state reads as `None` (issue 100).
 * **Change**: `request-lifecycle.md` and `endpoint-coverage.md` describe the
   `max_retry_after` limit and how invalid `Retry-After` values are ignored.
 
