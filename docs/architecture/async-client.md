@@ -85,3 +85,12 @@ split: the "Sending" and "Hiding" groups run for both `BitbucketClient`
 and `AsyncBitbucketClient` because the same `_build_config` resolves the
 credentials in both, and the same `BasicAuth` or `BearerAuth` attaches the
 `Authorization` header.
+
+## Blocking providers
+
+A provider is synchronous, and `AsyncBitbucketClient` calls it on the event
+loop for every request. A provider that blocks, for example by renewing a
+token over the network, stops everything else on that loop. An `async def`
+provider is not supported: it raises `ConfigurationError`. To renew a token
+without blocking, renew it in a background task and have the provider return
+the cached value.

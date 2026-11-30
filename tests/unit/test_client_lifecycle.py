@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from base64 import b64encode
+from logging import DEBUG
 
 import pytest
 import respx
@@ -190,3 +191,32 @@ def test_context_manager_exit_stops_requests_from_being_sent() -> None:
     with pytest.raises(RuntimeError, match="has been closed"):
         entered.user.me()
     assert not route.called
+
+
+async def _async_provider() -> str:  # ruff: ignore[unused-async]
+    return "s3cr3t-marker"
+
+
+@respx.mock
+@pytest.mark.parametrize(
+    "credentials",
+    [{"email": "a@b.com", "api_token": "provider"}, {"access_token": "provider"}],
+    ids=["basic", "bearer"],
+)
+def test_async_provider_is_rejected_before_any_request(
+    credentials: dict[str, str],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # Arrange
+    route = respx.get(f"{BASE_URL}/user").mock(return_value=Response(200, json={}))
+    caplog.set_level(DEBUG)
+    kwargs = {key: _async_provider if value == "provider" else value for key, value in credentials.items()}
+    # Act
+    # Assert
+    with (
+        BitbucketClient(**kwargs, options=ClientOptions(retry=NO_RETRY)) as client,  # type: ignore[arg-type]
+        pytest.raises(ConfigurationError, match="synchronously"),
+    ):
+        client.user.me()
+    assert route.call_count == 0
+    assert "s3cr3t-marker" not in caplog.text

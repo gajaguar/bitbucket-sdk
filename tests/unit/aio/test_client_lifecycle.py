@@ -282,3 +282,30 @@ async def test_async_debug_log_never_contains_the_api_token(
     assert caplog.records
     assert "tok" not in caplog.text
     assert "a@b.com" not in caplog.text
+
+
+async def _async_provider() -> str:  # ruff: ignore[unused-async]
+    return "s3cr3t-marker"
+
+
+@respx.mock
+@pytest.mark.parametrize(
+    "credentials",
+    [{"email": "a@b.com", "api_token": "provider"}, {"access_token": "provider"}],
+    ids=["basic", "bearer"],
+)
+async def test_async_provider_is_rejected_before_any_request(
+    credentials: dict[str, str],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # Arrange
+    route = respx.get(f"{BASE_URL}/user").mock(return_value=Response(200, json={}))
+    caplog.set_level(DEBUG)
+    kwargs = {key: _async_provider if value == "provider" else value for key, value in credentials.items()}
+    # Act
+    # Assert
+    async with AsyncBitbucketClient(**kwargs, options=ClientOptions(retry=NO_RETRY)) as client:  # type: ignore[arg-type]
+        with pytest.raises(ConfigurationError, match="synchronously"):
+            await client.user.me()
+    assert route.call_count == 0
+    assert "s3cr3t-marker" not in caplog.text

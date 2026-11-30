@@ -39,7 +39,11 @@ Only for an SDK that accepts more than one kind of credential.
   header.
 * A provider is not called until the first request.
 * A provider is called on every request.
-* A provider that returns an empty value raises `MissingCredentialsError`.
+* A provider that returns an empty value or `None` raises
+  `MissingCredentialsError`.
+* A provider that returns a non-string, such as an `async def` provider,
+  raises `ConfigurationError` before any request is sent, without a "never
+  awaited" warning and without the value in the message or the logs.
 
 ## Hiding
 
