@@ -245,6 +245,12 @@ anything else is a `400`. A `429` (its own rate limit) is retried like any
 other, under the default `RetryPolicy`; a `500` means custom merge checks or
 the merge queue could not be read.
 
+Note: `merge` returns `200` with the pull request (`MergeTask.pull_request`),
+or `202` with the task ID in the `Location` header (`MergeTask.task_id`).
+`merge_and_wait` never polls without a task ID. A failed task raises
+`BitbucketAPIError` (`400` or `409`); a `PollTimeoutError` does not prove the
+merge failed.
+
 Note: `diff`, `patch`, `diffstat` and `conflicts` declare only a `302` to the
 corresponding operation on the commits group (`diff`, `patch`, `diffstat`,
 `file-conflicts`) with the revspec that corresponds to the pull request, and no

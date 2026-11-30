@@ -52,6 +52,17 @@ class AsyncTransport:
         )
         return _json_or_error(response)
 
+    async def request_with_response(
+        self,
+        method: str,
+        path: str,
+        *,
+        kind: CqsKind,
+        json: JSONValue = None,
+    ) -> tuple[JSONValue, httpx.Response]:
+        response = await self._send(method, path, kind=kind, params=None, json=json, follow_redirects=False)
+        return _json_or_error(response), response
+
     async def request_text(
         self,
         method: str,

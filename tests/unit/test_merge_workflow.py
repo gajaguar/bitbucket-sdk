@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from typing import Final
 
+import pytest
 import respx
 from httpx import Response
 
+from bitbucket.errors import BitbucketError
 from bitbucket.models.merge import MergeParameters
 from tests.conftest import BASE_URL
 
@@ -110,3 +113,47 @@ def test_pull_request_unrequest_changes_returns_none(client: BitbucketClient) ->
     # Assert
     assert result is None
     assert route.called
+
+
+_MERGE: Final = f"{BASE_URL}/repositories/ws/repo/pullrequests/5/merge"
+
+
+@respx.mock
+def test_merge_and_wait_returns_success_without_polling_after_200(client: BitbucketClient) -> None:
+    # Arrange
+    respx.post(_MERGE).mock(return_value=Response(200, json={"id": 5, "state": "MERGED"}))
+    poll = respx.get(url__startswith=f"{_MERGE}/task-status/").mock(return_value=Response(200, json={}))
+    # Act
+    status = _pull_requests(client).merge_and_wait(5, timeout=0)
+    # Assert
+    assert status.task_status == "SUCCESS"
+    assert status.pull_request is not None
+    assert status.pull_request.id == 5
+    assert not poll.called
+
+
+@respx.mock
+def test_merge_and_wait_polls_the_task_id_from_the_location_header(client: BitbucketClient) -> None:
+    # Arrange
+    respx.post(_MERGE).mock(return_value=Response(202, headers={"Location": f"{_MERGE}/task-status/abc"}))
+    poll = respx.get(f"{_MERGE}/task-status/abc").mock(
+        return_value=Response(200, json={"task_status": "SUCCESS", "merge_result": {"id": 5}}),
+    )
+    # Act
+    status = _pull_requests(client).merge_and_wait(5)
+    # Assert
+    assert poll.called
+    assert status.pull_request is not None
+    assert status.pull_request.id == 5
+
+
+@respx.mock
+def test_merge_and_wait_raises_without_polling_when_202_has_no_task_id(client: BitbucketClient) -> None:
+    # Arrange
+    respx.post(_MERGE).mock(return_value=Response(202))
+    poll = respx.get(url__startswith=f"{_MERGE}/task-status/").mock(return_value=Response(200, json={}))
+    # Act
+    with pytest.raises(BitbucketError):
+        _pull_requests(client).merge_and_wait(5)
+    # Assert
+    assert not poll.called

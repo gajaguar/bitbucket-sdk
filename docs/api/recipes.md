@@ -34,8 +34,8 @@ with BitbucketClient() as client:
     )
 ```
 
-Merge a pull request and wait for the result — `POST .../merge` returns
-`202 Accepted` with an async task to poll, not the merged PR directly:
+Merge a pull request and wait for the result — `POST .../merge` returns `200`
+with the merged pull request, or `202` with an async task to poll:
 
 ```python
 from bitbucket import MergeParameters
@@ -47,8 +47,16 @@ status = repository.pull_requests.merge_and_wait(
 print(status.task_status)
 ```
 
-`merge()` returns the task immediately without waiting; poll it yourself with
-`merge_task_status(pull_request_id, task_id)` if you need finer control.
+`merge()` returns the `MergeTask` immediately without waiting: after a `200`
+its `pull_request` is set, and after a `202` its `task_id` comes from the
+`Location` header (or the body). `merge_and_wait()` returns `SUCCESS` without
+polling after a `200`, and raises `BitbucketError` when a `202` carries no task
+ID. Poll yourself with `merge_task_status(pull_request_id, task_id)` if you need
+finer control; the merged pull request is in `status.pull_request`
+(`merge_result`).
+
+A failed task raises `BitbucketAPIError` (`400` or `409`). A `PollTimeoutError`
+does not prove the merge failed: check the pull request before retrying.
 
 Create a repository, push a branch, and read a file from it:
 

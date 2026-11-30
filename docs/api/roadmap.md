@@ -119,10 +119,11 @@ plus 4 in the separate `Commit statuses` tag group):
   Phase 2's spillover note below, since the PR-content work here already
   needed `CommitStatusCreate`/`CommitStatusUpdate` models.
 
-**Architecture note:** `POST .../merge` returns `202 Accepted` with a
-task-status URL to poll, not the merged PR directly — this needs a small
-async-task-polling helper (poll `GET .../merge/task-status/{task_id}` until
-terminal), the first pattern of its kind in the SDK.
+**Architecture note:** `POST .../merge` returns `200` with the merged PR, or
+`202 Accepted` with a task-status URL in the `Location` header to poll — this
+needs a small async-task-polling helper (poll
+`GET .../merge/task-status/{task_id}` until terminal), the first pattern of its
+kind in the SDK.
 
 ## Phase 2 — repository core — shipped in `0.4.0` (52 of 55 operations)
 
