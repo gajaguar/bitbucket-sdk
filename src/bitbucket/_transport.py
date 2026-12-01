@@ -102,6 +102,10 @@ class Transport:
     def close(self) -> None:
         self._client.close()
 
+    # Same scheme and host as the base URL, so the credential goes only where it already goes.
+    def origin_url(self, path: str) -> str:
+        return str(self._client.base_url.copy_with(raw_path=path.encode()))
+
     def request(
         self,
         method: str,

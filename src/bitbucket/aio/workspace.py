@@ -127,3 +127,34 @@ class AsyncWorkspaceClient:
             path = f"/workspaces/{self.slug}/pullrequests/{user}"
             data = await self._transport.request("GET", path, kind=CqsKind.QUERY, params=params)
         return page_from_payload(cast("dict[str, Any]", data), PullRequest)
+
+    # GET /internal/workspaces/{workspace}/pullrequests (auto-paginating); unofficial, outside the spec
+    def internal_pull_requests(
+        self,
+        *,
+        q: str | None = None,
+        sort: str | None = None,
+        fields: str | None = None,
+    ) -> AsyncIterator[PullRequest]:
+        return apaginate(lambda cursor: self.internal_pull_requests_page(q=q, sort=sort, fields=fields, cursor=cursor))
+
+    # GET /internal/workspaces/{workspace}/pullrequests; unofficial, so it may break without notice
+    async def internal_pull_requests_page(
+        self,
+        *,
+        q: str | None = None,
+        sort: str | None = None,
+        fields: str | None = None,
+        cursor: str | None = None,
+    ) -> Page[PullRequest]:
+        # Outside the OpenAPI spec and with no stability promise: it can change or
+        # reject a token without notice. It is the only workspace-wide query that
+        # filters on reviewers. Its `state` parameter is ignored, so put the state in
+        # `q`; `source` and `destination` come back empty unless `fields` asks for them.
+        if cursor:
+            data = await self._transport.request("GET", cursor, kind=CqsKind.QUERY)
+        else:
+            path = self._transport.origin_url(f"/internal/workspaces/{self.slug}/pullrequests")
+            params = {"q": q, "sort": sort, "fields": fields}
+            data = await self._transport.request("GET", path, kind=CqsKind.QUERY, params=params)
+        return page_from_payload(cast("dict[str, Any]", data), PullRequest)

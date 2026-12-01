@@ -1,5 +1,10 @@
 # Directory Update Log
 
+## 2026-12-01
+
+* **Change**: `api/endpoint-coverage.md` lists the internal workspace pull
+  request query outside the specification (issue 109).
+
 ## 2026-11-30
 
 * **Change**: `sdk/credential-contract.md`, `sdk/credential-tests.md` and

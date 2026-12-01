@@ -37,6 +37,10 @@ class AsyncTransport:
     async def aclose(self) -> None:
         await self._client.aclose()
 
+    # Same scheme and host as the base URL, so the credential goes only where it already goes.
+    def origin_url(self, path: str) -> str:
+        return str(self._client.base_url.copy_with(raw_path=path.encode()))
+
     async def request(
         self,
         method: str,
