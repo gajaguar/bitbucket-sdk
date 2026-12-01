@@ -239,3 +239,48 @@ async def test_repository_scopes_default_reviewers_to_its_slugs(aclient: AsyncBi
         pass
     # Assert
     assert route.called
+
+
+@respx.mock
+async def test_workspace_reviewer_query_sends_query_sort_and_fields_outside_the_versioned_base(
+    aclient: AsyncBitbucketClient,
+) -> None:
+    # Arrange
+    route = respx.get("https://api.bitbucket.org/internal/workspaces/ws/pullrequests").mock(
+        return_value=Response(200, json={"values": [{"id": 7}], "next": None}),
+    )
+    # Act
+    pull_requests = [
+        item
+        async for item in aclient.workspace("ws").internal_pull_requests(
+            q='state="OPEN" AND reviewers.uuid="{me}"',
+            sort="-updated_on",
+            fields="+values.source.branch.name",
+        )
+    ]
+    # Assert
+    assert [pr.id for pr in pull_requests] == [7]
+    assert dict(route.calls[0].request.url.params) == {
+        "q": 'state="OPEN" AND reviewers.uuid="{me}"',
+        "sort": "-updated_on",
+        "fields": "+values.source.branch.name",
+    }
+
+
+@respx.mock
+async def test_workspace_reviewer_query_omits_unset_params_and_follows_next_cursor(
+    aclient: AsyncBitbucketClient,
+) -> None:
+    # Arrange
+    internal = "https://api.bitbucket.org/internal/workspaces/ws/pullrequests"
+    respx.get(internal, params={"page": "2"}).mock(
+        return_value=Response(200, json={"values": [{"id": 2}], "next": None}),
+    )
+    first = respx.get(internal).mock(
+        return_value=Response(200, json={"values": [{"id": 1}], "next": f"{internal}?page=2"}),
+    )
+    # Act
+    pull_requests = [item async for item in aclient.workspace("ws").internal_pull_requests()]
+    # Assert
+    assert [pr.id for pr in pull_requests] == [1, 2]
+    assert dict(first.calls[0].request.url.params) == {}

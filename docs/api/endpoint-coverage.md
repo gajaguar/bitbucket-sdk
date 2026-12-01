@@ -1054,3 +1054,25 @@ Note: `snippet_commit` extends `base_commit` with `links` and `snippet`.
 `RenderedField`, like `Commit`. None of the nine declares a `429` or a secret.
 Scopes: the reads declare `read:snippet:bitbucket`; the revision `PUT` adds
 `write:snippet:bitbucket` and the revision `DELETE` declares only that.
+
+## Outside the specification
+
+Routes the OpenAPI spec does not declare. They are not counted in the 294
+operations above, carry no stability promise, and can change or reject a token
+without notice. Each method name starts with `internal_`.
+
+| Endpoint                                                                     | SDK method                                      | Status |
+| ---------------------------------------------------------------------------- | ----------------------------------------------- | ------ |
+| `GET https://api.bitbucket.org/internal/workspaces/{workspace}/pullrequests` | `ws.internal_pull_requests(q=, sort=, fields=)` | done   |
+
+Note: `internal_pull_requests` is the only workspace-wide query that filters
+on reviewers (`q=state="OPEN" AND reviewers.uuid="{uuid}"`); one request
+replaces one per repository. It filters on `state`, `reviewers.uuid`,
+`author.uuid`, `draft` and `task_count`. Its `state` query parameter is
+ignored, so the state goes in `q`. `source` and `destination` come back empty
+unless `fields` asks for them. The path sits outside `/2.0`, so the transport
+builds the URL on the same scheme and host as the base URL. Not verified:
+whether `task_count` counts open or all tasks, OAuth and access-token
+behavior (tested with an API token only), and the rate-limit class. The SDK
+offers no per-repository fallback; the caller builds it from
+`ws.repositories.list()` and `repo.pull_requests.list()`.
