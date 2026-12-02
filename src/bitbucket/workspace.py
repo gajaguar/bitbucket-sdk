@@ -151,6 +151,8 @@ class WorkspaceClient:
         # reject a token without notice. It is the only workspace-wide query that
         # filters on reviewers. Its `state` parameter is ignored, so put the state in
         # `q`; `source` and `destination` come back empty unless `fields` asks for them.
+        # No per-repository fallback here by design: bitbucket-unofficial-cli owns it,
+        # so a failure of this route surfaces to the caller.
         if cursor:
             data = self._transport.request("GET", cursor, kind=CqsKind.QUERY)
         else:
