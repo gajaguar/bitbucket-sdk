@@ -54,7 +54,7 @@ async def test_async_retries_429_and_respects_retry_after() -> None:  # pylint: 
     # Arrange
     stub = _StubTransport([httpx.Response(429, headers={"Retry-After": "0"}), httpx.Response(200)])
     delays: list[float] = []
-    async def _record_sleep(delay: float) -> None:  # ruff: ignore[unused-async, blank-lines-before-nested-definition]
+    async def _record_sleep(delay: float) -> None:  # ruff: ignore[unused-async, missing-blank-line-before-nested-definition]
         delays.append(delay)
     transport = AsyncRetryTransport(stub, policy=RetryPolicy(max_attempts=3), sleep=_record_sleep)
     # Act

@@ -59,7 +59,7 @@ async def test_pull_request_merge_and_wait_polls_until_terminal(aclient: AsyncBi
         ],
     )
     delays: list[float] = []
-    async def _collect_sleep(delay: float) -> None:  # ruff: ignore[unused-async, blank-lines-before-nested-definition]
+    async def _collect_sleep(delay: float) -> None:  # ruff: ignore[unused-async, missing-blank-line-before-nested-definition]
         delays.append(delay)
     # Act
     status = await _pull_requests(aclient).merge_and_wait(5, sleep=_collect_sleep)

@@ -30,7 +30,7 @@ def test_client_prefers_explicit_credentials_over_environment(monkeypatch: pytes
     # Act
     with BitbucketClient(
         email="explicit@b.com",
-        api_token="explicit-tok",  # ruff: ignore[hardcoded-password-func-arg]
+        api_token="explicit-tok",  # ruff: ignore[hardcoded-password-argument]
         options=ClientOptions(retry=NO_RETRY),
     ) as client:
         client.user.me()
@@ -69,7 +69,7 @@ def test_client_sends_a_bearer_token() -> None:
     route = respx.get(f"{BASE_URL}/user").mock(return_value=Response(200, json={}))
     # Act
     with BitbucketClient(
-        access_token="access-token",  # ruff: ignore[hardcoded-password-func-arg]
+        access_token="access-token",  # ruff: ignore[hardcoded-password-argument]
         options=ClientOptions(retry=NO_RETRY),
     ) as client:
         client.user.me()
@@ -85,7 +85,7 @@ def test_client_does_not_retry_a_bearer_authentication_failure() -> None:
     # Assert
     with (
         BitbucketClient(
-            access_token="access-token",  # ruff: ignore[hardcoded-password-func-arg]
+            access_token="access-token",  # ruff: ignore[hardcoded-password-argument]
             options=ClientOptions(retry=NO_RETRY),
         ) as client,
         pytest.raises(AuthenticationError),
@@ -112,7 +112,7 @@ def test_client_uses_the_base_url_option_for_every_request() -> None:
     # Act
     with BitbucketClient(
         email="a@b.com",
-        api_token="tok",  # ruff: ignore[hardcoded-password-func-arg]
+        api_token="tok",  # ruff: ignore[hardcoded-password-argument]
         options=ClientOptions(base_url=custom_base_url, retry=NO_RETRY),
     ) as client:
         user = client.user.me()
@@ -126,7 +126,7 @@ def test_default_workspace_reads_the_workspace_environment_variable(monkeypatch:
     monkeypatch.setenv("BITBUCKET_WORKSPACE", "env-ws")
     client = BitbucketClient(
         email="a@b.com",
-        api_token="tok",  # ruff: ignore[hardcoded-password-func-arg]
+        api_token="tok",  # ruff: ignore[hardcoded-password-argument]
         options=ClientOptions(retry=NO_RETRY),
     )
     # Act
@@ -143,7 +143,7 @@ def test_default_workspace_without_environment_variable_raises_configuration_err
     monkeypatch.delenv("BITBUCKET_WORKSPACE", raising=False)
     client = BitbucketClient(
         email="a@b.com",
-        api_token="tok",  # ruff: ignore[hardcoded-password-func-arg]
+        api_token="tok",  # ruff: ignore[hardcoded-password-argument]
         options=ClientOptions(retry=NO_RETRY),
     )
     # Act
@@ -166,7 +166,7 @@ def test_context_manager_yields_the_client_itself() -> None:
     # Arrange
     client = BitbucketClient(
         email="a@b.com",
-        api_token="tok",  # ruff: ignore[hardcoded-password-func-arg]
+        api_token="tok",  # ruff: ignore[hardcoded-password-argument]
         options=ClientOptions(retry=NO_RETRY),
     )
     # Act
@@ -182,7 +182,7 @@ def test_context_manager_exit_stops_requests_from_being_sent() -> None:
     route = respx.get(f"{BASE_URL}/user").mock(return_value=Response(200, json={}))
     with BitbucketClient(
         email="a@b.com",
-        api_token="tok",  # ruff: ignore[hardcoded-password-func-arg]
+        api_token="tok",  # ruff: ignore[hardcoded-password-argument]
         options=ClientOptions(retry=NO_RETRY),
     ) as entered:
         pass

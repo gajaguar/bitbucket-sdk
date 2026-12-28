@@ -36,7 +36,7 @@ async def test_async_client_prefers_explicit_credentials_over_environment(
     # Act
     async with AsyncBitbucketClient(
         email="explicit@b.com",
-        api_token="explicit-tok",  # ruff: ignore[hardcoded-password-func-arg]
+        api_token="explicit-tok",  # ruff: ignore[hardcoded-password-argument]
         options=ClientOptions(retry=NO_RETRY),
     ) as client:
         await client.user.me()
@@ -79,7 +79,7 @@ async def test_async_client_sends_a_bearer_token() -> None:
     route = respx.get(f"{BASE_URL}/user").mock(return_value=Response(200, json={}))
     # Act
     async with AsyncBitbucketClient(
-        access_token="access-token",  # ruff: ignore[hardcoded-password-func-arg]
+        access_token="access-token",  # ruff: ignore[hardcoded-password-argument]
         options=ClientOptions(retry=NO_RETRY),
     ) as client:
         await client.user.me()
@@ -95,7 +95,7 @@ async def test_async_client_does_not_retry_a_bearer_authentication_failure() -> 
     # Assert
     with pytest.raises(AuthenticationError):
         async with AsyncBitbucketClient(
-            access_token="access-token",  # ruff: ignore[hardcoded-password-func-arg]
+            access_token="access-token",  # ruff: ignore[hardcoded-password-argument]
             options=ClientOptions(retry=NO_RETRY),
         ) as client:
             await client.user.me()
@@ -120,7 +120,7 @@ async def test_async_client_uses_the_base_url_option_for_every_request() -> None
     # Act
     async with AsyncBitbucketClient(
         email="a@b.com",
-        api_token="tok",  # ruff: ignore[hardcoded-password-func-arg]
+        api_token="tok",  # ruff: ignore[hardcoded-password-argument]
         options=ClientOptions(base_url=custom_base_url, retry=NO_RETRY),
     ) as client:
         user = await client.user.me()
@@ -136,7 +136,7 @@ async def test_async_default_workspace_reads_the_workspace_environment_variable(
     monkeypatch.setenv("BITBUCKET_WORKSPACE", "env-ws")
     client = AsyncBitbucketClient(
         email="a@b.com",
-        api_token="tok",  # ruff: ignore[hardcoded-password-func-arg]
+        api_token="tok",  # ruff: ignore[hardcoded-password-argument]
         options=ClientOptions(retry=NO_RETRY),
     )
     # Act
@@ -153,7 +153,7 @@ async def test_async_default_workspace_without_environment_variable_raises_confi
     monkeypatch.delenv("BITBUCKET_WORKSPACE", raising=False)
     client = AsyncBitbucketClient(
         email="a@b.com",
-        api_token="tok",  # ruff: ignore[hardcoded-password-func-arg]
+        api_token="tok",  # ruff: ignore[hardcoded-password-argument]
         options=ClientOptions(retry=NO_RETRY),
     )
     # Act
@@ -198,7 +198,7 @@ async def test_async_provider_is_deferred_until_the_first_request() -> None:  # 
     # fmt: off
     # Arrange
     state = {"calls": 0}
-    def _provider() -> str:  # ruff: ignore[blank-lines-before-nested-definition]
+    def _provider() -> str:  # ruff: ignore[missing-blank-line-before-nested-definition]
         state["calls"] += 1
         return "tok"
     respx.get(f"{BASE_URL}/user").mock(return_value=Response(200, json={}))
@@ -239,7 +239,7 @@ async def test_async_context_manager_exit_stops_requests_from_being_sent() -> No
     entered: AsyncBitbucketClient | None = None
     async with AsyncBitbucketClient(
         email="a@b.com",
-        api_token="tok",  # ruff: ignore[hardcoded-password-func-arg]
+        api_token="tok",  # ruff: ignore[hardcoded-password-argument]
         options=ClientOptions(retry=NO_RETRY),
     ) as client:
         entered = client
