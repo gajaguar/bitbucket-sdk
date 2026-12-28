@@ -273,7 +273,7 @@ def test_client_config_repr_never_contains_the_api_token() -> None:
     config = ClientConfig(
         credentials=BasicCredentials(
             email="a@b.com",
-            api_token="super-secret-token",  # ruff: ignore[hardcoded-password-func-arg]
+            api_token="super-secret-token",  # ruff: ignore[hardcoded-password-argument]
         ),
         base_url="https://api.bitbucket.org/2.0",
     )
@@ -287,7 +287,7 @@ def test_bearer_credentials_repr_never_contains_the_access_token() -> None:
     # Arrange
     config = ClientConfig(
         credentials=BearerCredentials(
-            access_token="super-secret-access-token",  # ruff: ignore[hardcoded-password-func-arg]
+            access_token="super-secret-access-token",  # ruff: ignore[hardcoded-password-argument]
         ),
         base_url="https://api.bitbucket.org/2.0",
     )

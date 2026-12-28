@@ -26,7 +26,7 @@ BASE_URL: Final = "https://api.bitbucket.org/2.0"
 def client() -> Iterator[BitbucketClient]:
     with BitbucketClient(
         email="a@b.com",
-        api_token="tok",  # ruff: ignore[hardcoded-password-func-arg]
+        api_token="tok",  # ruff: ignore[hardcoded-password-argument]
         options=ClientOptions(retry=NO_RETRY),
     ) as bitbucket_client:
         yield bitbucket_client
@@ -37,7 +37,7 @@ def transport() -> Iterator[Transport]:
     config = ClientConfig(
         credentials=BasicCredentials(
             email="a@b.com",
-            api_token="tok",  # ruff: ignore[hardcoded-password-func-arg]
+            api_token="tok",  # ruff: ignore[hardcoded-password-argument]
         ),
         base_url=BASE_URL,
         retry=NO_RETRY,
@@ -58,7 +58,7 @@ def anyio_backend() -> str:
 async def aclient() -> AsyncIterator[AsyncBitbucketClient]:
     async with AsyncBitbucketClient(
         email="a@b.com",
-        api_token="tok",  # ruff: ignore[hardcoded-password-func-arg]
+        api_token="tok",  # ruff: ignore[hardcoded-password-argument]
         options=ClientOptions(retry=NO_RETRY),
     ) as bitbucket_client:
         yield bitbucket_client
@@ -69,7 +69,7 @@ async def atransport() -> AsyncIterator[AsyncTransport]:
     config = ClientConfig(
         credentials=BasicCredentials(
             email="a@b.com",
-            api_token="tok",  # ruff: ignore[hardcoded-password-func-arg]
+            api_token="tok",  # ruff: ignore[hardcoded-password-argument]
         ),
         base_url=BASE_URL,
         retry=NO_RETRY,
